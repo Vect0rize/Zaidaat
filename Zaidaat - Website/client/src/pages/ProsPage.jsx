@@ -3,6 +3,7 @@ import { Phone, Star, CheckCircle2, Search } from 'lucide-react';
 import CityPicker from '../components/CityPicker';
 import { ProSkeleton } from '../components/SkeletonCard';
 import { INITIAL_PROS } from '../data/zaidaatData';
+import { normalizePro } from '../utils/normalize';
 
 export default function ProsPage({ selectedCity, onSelectCity, onOpenModal }) {
   const [query, setQuery] = useState('');
@@ -15,24 +16,17 @@ export default function ProsPage({ selectedCity, onSelectCity, onOpenModal }) {
     if (selectedCity && selectedCity !== 'All India') params.set('city', selectedCity);
     if (query.trim()) params.set('q', query.trim());
 
-    fetch(`/api/pros?${params.toString()}`)
+    fetch(`/api/professionals?${params.toString()}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
-        if (Array.isArray(data?.pros) && data.pros.length > 0) {
-          setPros(data.pros);
+        const list = data?.professionals || data?.pros;
+        if (Array.isArray(list)) {
+          setPros(list.map(normalizePro));
         } else {
-          const fallback = INITIAL_PROS.filter((pro) => {
-            if (selectedCity && selectedCity !== 'All India' && pro.city.toLowerCase() !== selectedCity.toLowerCase()) return false;
-            if (query.trim()) {
-              const needle = query.toLowerCase();
-              return pro.name.toLowerCase().includes(needle) || pro.trade.toLowerCase().includes(needle) || pro.city.toLowerCase().includes(needle);
-            }
-            return true;
-          });
-          setPros(fallback);
+          setPros(INITIAL_PROS.map(normalizePro));
         }
       })
-      .catch(() => setPros(INITIAL_PROS))
+      .catch(() => setPros(INITIAL_PROS.map(normalizePro)))
       .finally(() => setLoading(false));
   }, [selectedCity, query]);
 
@@ -155,10 +149,12 @@ export default function ProsPage({ selectedCity, onSelectCity, onOpenModal }) {
                 </div>
 
                 <div style={{ display: 'flex', gap: '8px', marginTop: 'auto' }}>
-                  <a href={`tel:${pro.phone.replace(/\s+/g, '')}`} className="btn btn-outline" style={{ flex: 1, padding: '9px 12px', fontSize: '0.85rem' }}>
-                    <Phone size={14} />
-                    <span>Call</span>
-                  </a>
+                  {pro.phone ? (
+                    <a href={`tel:${String(pro.phone).replace(/\s+/g, '')}`} className="btn btn-outline" style={{ flex: 1, padding: '9px 12px', fontSize: '0.85rem' }}>
+                      <Phone size={14} />
+                      <span>Call</span>
+                    </a>
+                  ) : null}
                   <button
                     type="button"
                     className="btn btn-primary"

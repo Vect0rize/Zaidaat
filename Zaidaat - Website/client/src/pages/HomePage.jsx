@@ -6,6 +6,7 @@ import ServiceIcon from '../components/ServiceIcon';
 import { PropertySkeleton, ProSkeleton } from '../components/SkeletonCard';
 import { SERVICE_CATEGORIES, INITIAL_PROPERTIES, INITIAL_PROS } from '../data/zaidaatData';
 import { POPULAR_CITY_NAMES } from '../data/indiaLocations';
+import { normalizeProperty, normalizePro } from '../utils/normalize';
 
 export default function HomePage({
   selectedCity,
@@ -25,22 +26,31 @@ export default function HomePage({
       fetch(`/api/properties${cityParam}`)
         .then((r) => (r.ok ? r.json() : null))
         .then((data) => {
-          if (data?.properties) setProperties(data.properties);
+          const list = data?.properties || data?.items;
+          if (Array.isArray(list) && list.length > 0) {
+            setProperties(list.map(normalizeProperty));
+          } else {
+            setProperties(INITIAL_PROPERTIES.map(normalizeProperty));
+          }
         })
-        .catch(() => {}),
-      fetch(`/api/pros${cityParam}`)
+        .catch(() => setProperties(INITIAL_PROPERTIES.map(normalizeProperty))),
+      fetch(`/api/professionals${cityParam}`)
         .then((r) => (r.ok ? r.json() : null))
         .then((data) => {
-          if (data?.pros && data.pros.length > 0) setPros(data.pros);
-          else setPros(INITIAL_PROS);
+          const list = data?.professionals || data?.pros;
+          if (Array.isArray(list) && list.length > 0) {
+            setPros(list.map(normalizePro));
+          } else {
+            setPros(INITIAL_PROS.map(normalizePro));
+          }
         })
-        .catch(() => {}),
+        .catch(() => setPros(INITIAL_PROS.map(normalizePro))),
     ]).finally(() => setLoadingData(false));
   }, [selectedCity]);
 
   const topServices = SERVICE_CATEGORIES.slice(0, 8);
-  const featuredProperties = properties.slice(0, 3);
-  const featuredPros = pros.slice(0, 3);
+  const featuredProperties = properties.slice(0, 3).map(normalizeProperty);
+  const featuredPros = pros.slice(0, 3).map(normalizePro);
 
   return (
     <>
@@ -308,10 +318,12 @@ export default function HomePage({
                         <Calendar size={14} />
                         <span>Book Visit</span>
                       </button>
-                      <a href={`tel:${prop.phone.replace(/\s+/g, '')}`} className="btn btn-outline" style={{ padding: '9px 14px', fontSize: '0.85rem' }}>
-                        <Phone size={14} />
-                        <span>Call</span>
-                      </a>
+                      {prop.phone ? (
+                        <a href={`tel:${String(prop.phone).replace(/\s+/g, '')}`} className="btn btn-outline" style={{ padding: '9px 14px', fontSize: '0.85rem' }}>
+                          <Phone size={14} />
+                          <span>Call</span>
+                        </a>
+                      ) : null}
                     </div>
                   </div>
                 </article>
@@ -393,10 +405,12 @@ export default function HomePage({
                 </div>
 
                 <div style={{ display: 'flex', gap: '8px', marginTop: 'auto' }}>
-                  <a href={`tel:${pro.phone.replace(/\s+/g, '')}`} className="btn btn-outline" style={{ flex: 1, padding: '9px 12px', fontSize: '0.85rem' }}>
-                    <Phone size={14} />
-                    <span>Call</span>
-                  </a>
+                  {pro.phone ? (
+                    <a href={`tel:${String(pro.phone).replace(/\s+/g, '')}`} className="btn btn-outline" style={{ flex: 1, padding: '9px 12px', fontSize: '0.85rem' }}>
+                      <Phone size={14} />
+                      <span>Call</span>
+                    </a>
+                  ) : null}
                   <button
                     type="button"
                     className="btn btn-primary"

@@ -4,6 +4,7 @@ import { MapPin, Heart, Phone, Calendar, Search } from 'lucide-react';
 import { PropertySkeleton } from '../components/SkeletonCard';
 import { INDIA_STATES_AND_CITIES } from '../data/indiaLocations';
 import { INITIAL_PROPERTIES } from '../data/zaidaatData';
+import { normalizeProperty } from '../utils/normalize';
 
 export default function PropertiesPage({
   defaultIntent = 'All',
@@ -42,24 +43,13 @@ export default function PropertiesPage({
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         const list = data?.properties || data?.items;
-        if (Array.isArray(list) && list.length > 0) {
-          setProperties(list);
+        if (Array.isArray(list)) {
+          setProperties(list.map(normalizeProperty));
         } else {
-          const fallback = INITIAL_PROPERTIES.filter((p) => {
-            if (defaultIntent !== 'All' && p.intent.toLowerCase() !== defaultIntent.toLowerCase()) return false;
-            if (activeCity && activeCity !== 'All India' && p.city.toLowerCase() !== activeCity.toLowerCase()) return false;
-            if (stateFilter && stateFilter !== 'All States' && p.state?.toLowerCase() !== stateFilter.toLowerCase()) return false;
-            if (typeFilter !== 'All' && !p.type.toLowerCase().includes(typeFilter.toLowerCase())) return false;
-            if (query.trim()) {
-              const needle = query.toLowerCase();
-              return p.title.toLowerCase().includes(needle) || p.locality.toLowerCase().includes(needle) || p.city.toLowerCase().includes(needle);
-            }
-            return true;
-          });
-          setProperties(fallback);
+          setProperties(INITIAL_PROPERTIES.map(normalizeProperty));
         }
       })
-      .catch(() => setProperties(INITIAL_PROPERTIES))
+      .catch(() => setProperties(INITIAL_PROPERTIES.map(normalizeProperty)))
       .finally(() => setLoading(false));
   }, [defaultIntent, activeCity, stateFilter, typeFilter, query]);
 
@@ -306,10 +296,12 @@ export default function PropertiesPage({
                         <Calendar size={14} />
                         <span>Book Visit</span>
                       </button>
-                      <a href={`tel:${prop.phone.replace(/\s+/g, '')}`} className="btn btn-outline" style={{ padding: '9px 14px', fontSize: '0.85rem' }}>
-                        <Phone size={14} />
-                        <span>Call</span>
-                      </a>
+                      {prop.phone ? (
+                        <a href={`tel:${String(prop.phone).replace(/\s+/g, '')}`} className="btn btn-outline" style={{ padding: '9px 14px', fontSize: '0.85rem' }}>
+                          <Phone size={14} />
+                          <span>Call</span>
+                        </a>
+                      ) : null}
                     </div>
                   </div>
                 </article>
